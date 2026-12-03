@@ -105,3 +105,14 @@
   APK would leak the keys.
 - ElevenLabs voice ID iWNf11sz1GrUE4ppxTOL is the default voice ID (a voice ID is public, only the key is secret).
 - Fixed: voice source CUSTOM is now really saved (the credential store rejected it before).
+
+## NEON v2 trading platform update
+- New files: market_board.py (momentum, strong / weak lists, best chart, my markets), ui_cards.py (market cards, order ticket,
+  add-market box, detail pop-up), connectors.py (plug-in place for new data feeds and brokers).
+- SCAN: one ATM-style card per market with its own mini chart; GREEN glow and arrow when up, RED when down; tap = detail pop-up.
+  Two separate lists: STRONG momentum and WEAK / HIGH RISK. WHICH CHART IS BEST? (button or voice: "which chart is best").
+- MY MARKETS: add NSE markets by name, remove them again (max 40, saved in settings). Forex uses the 7 built-in pairs.
+- HUD: ORDER TICKET with BUY / SELL, risk 0.25 / 0.5 / 1 percent (never above 1), size, stop-loss, target and the route.
+  REVIEW ORDER only opens the CONFIRM window. No order without CONFIRM.
+- CONFIG: CONNECTORS card. A connector can never place an order.
+- Dark navy NEON v2 theme is the only theme again (the light test theme was removed).

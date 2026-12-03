@@ -111,6 +111,9 @@ try:
     from mentor import (CHOP, DISCIPLINE, GOOD, QUALITY_TEXT, RULES, best_of, no_hype, biodata, chop_check, drawing_guide, scan_row,
                         split_green_red, spoken_biodata, tracker, trade_guidance)
     from reply_agent import LANGUAGES, MODES, TONES, ReplyAgent
+    import connectors
+    from market_board import add_market, best_text, card_report, clean_custom, rank_lists, remove_market
+    from ui_cards import AddMarketBox, MarketGrid, OrderTicket, RankList, open_market_popup
 except Exception:
     BOOT_ERROR = traceback.format_exc()
 
@@ -219,7 +222,7 @@ class HudOption(SpinnerOption):
         super().__init__(**kw)
         self.background_normal = ""
         self.background_down = ""
-        self.background_color = rgba_of("#d5e0ed")
+        self.background_color = rgba_of("#101f31")
         self.color = P["text"]
         self.font_size = sp(13)
         self.height = dp(44)
@@ -228,7 +231,7 @@ class HudOption(SpinnerOption):
 def hud_spinner(text, values, height=44):
     """Drop-down in the navy look: dark field, light text."""
     return Spinner(text=text, values=tuple(values), size_hint_y=None, height=dp(height), font_size=sp(13),
-                   background_normal="", background_down="", background_color=rgba_of("#d5e0ed"), color=P["text"],
+                   background_normal="", background_down="", background_color=rgba_of("#101f31"), color=P["text"],
                    option_cls=HudOption)
 
 
@@ -286,7 +289,7 @@ class TDNApp(App):
         load_env_files([os.path.join(self.data_dir, ".env"), os.path.join(os.getcwd(), ".env")])
         self.ui_path = os.path.join(self.data_dir, "ui.json")
         self.ui = {"theme": DEFAULT_THEME, "feed": "AUTO", "symbol": WATCHLIST[0], "anim": True, "speak_errors": False,
-                   "market": "NSE", "fx_symbol": FX_WATCHLIST[0], "side": "AUTO"}
+                   "market": "NSE", "fx_symbol": FX_WATCHLIST[0], "side": "AUTO", "custom": {"NSE": []}}
         try:
             with open(self.ui_path, "r", encoding="utf-8") as fh:
                 saved = json.load(fh)
@@ -299,7 +302,9 @@ class TDNApp(App):
             self.ui["side"] = "AUTO"
         if self.ui["theme"] not in THEMES:
             self.ui["theme"] = DEFAULT_THEME
-        if self.ui["symbol"] not in WATCHLIST:
+        raw_custom = self.ui.get("custom")
+        self.ui["custom"] = {"NSE": clean_custom(raw_custom.get("NSE") if isinstance(raw_custom, dict) else [], "NSE")}
+        if self.ui["symbol"] not in WATCHLIST and self.ui["symbol"] not in self.ui["custom"]["NSE"]:
             self.ui["symbol"] = WATCHLIST[0]
         if self.ui["fx_symbol"] not in FX_WATCHLIST:
             self.ui["fx_symbol"] = FX_WATCHLIST[0]
@@ -531,7 +536,9 @@ class TDNApp(App):
 
     @property
     def watchlist(self):
-        return FX_WATCHLIST if self.market == "FX" else WATCHLIST
+        if self.market == "FX":
+            return FX_WATCHLIST
+        return list(WATCHLIST) + [s for s in self.ui["custom"]["NSE"] if s not in WATCHLIST]
 
     def session_open(self):
         return session_is_open(self.market)
@@ -609,6 +616,11 @@ class TDNApp(App):
     def _build_ui(self):
         self.shell.clear_widgets()
         self.title_bars = []
+        connectors.register_data(connectors.StaticConnector(
+            "YAHOO FEED", "data", lambda: "FREE delayed candles, paper pricing only"))
+        connectors.register_broker(connectors.StaticConnector(
+            "LIVE BROKER", "broker", lambda: "%s: %s" % (self.live_broker.name, "SESSION OK" if self.live_broker.has_session()
+                                                          else "NO SESSION")))
         self.shell.add_widget(self._header())
         self.sm = ScreenManager(transition=NoTransition())
         for key, builder in (("hud", self._screen_hud), ("scan", self._screen_scan), ("agents", self._screen_agents),
@@ -654,7 +666,7 @@ class TDNApp(App):
         """Brand line, subtitle, clock and the status badges (system, live lock, market, mode, feed)."""
         box = HudFrame(padding=(dp(12), dp(8)), spacing=dp(3))
         box.add_widget(AutoLabel(text="[b]Tactical Neural [color=%s]Matrix[/color][/b]" % P["hx_cyan"], font_size=sp(19)))
-        box.add_widget(AutoLabel(text="AI Powered Trading System  v5.7.0 LIGHT  |  %s" % (
+        box.add_widget(AutoLabel(text="AI Powered Trading System  v5.7.0 NEON  |  %s" % (
             "FOREX" if self.market == "FX" else "NSE"), font_size=sp(10), color=P["muted"]))
         self.lbl_clock = AutoLabel(text="", font_size=sp(11), color=P["muted"])
         box.add_widget(self.lbl_clock)
@@ -686,6 +698,7 @@ class TDNApp(App):
             self.badge_sys.set("LIVE ARMED", "red", "lock")
         for bar in getattr(self, "title_bars", []):
             bar.set_live(not problem)
+        self._refresh_ticket()
         self.badge_mode.set("LIVE MODE" if self.mode == "LIVE" else "PAPER MODE", "red" if self.mode == "LIVE" else "blue")
         self.badge_live.set("LIVE UNLOCKED" if self.live_unlocked else "LIVE LOCKED",
                             "amber" if self.live_unlocked else "green", "lock")
@@ -709,7 +722,7 @@ class TDNApp(App):
         pct_feat = int(round(100.0 * len(TIER_CHARTS[tier]) / float(len(MS_CHARTS))))
         self.lbl_budget_level.text = "[b]Budget Level[/b]  [color=%s]%s[/color]\nFeatures: %d%% (charts %s)" % (
             P["hx_amber"], tier, pct_feat, ", ".join(TIER_CHARTS[tier]))
-        self.meter_budget.set(pct_feat, "#8a5a00")
+        self.meter_budget.set(pct_feat, "#ffc45c")
         # safety panel
         state = "DISARMED" if st["killed"] else ("LOCKED TODAY" if st["locked"] else "ARMED")
         live_txt = "UNLOCKED" if self.live_unlocked else "LOCKED"
@@ -1069,6 +1082,9 @@ class TDNApp(App):
         col.add_widget(trk)
         col.add_widget(AutoLabel(text=esc(RISK_NOTE), font_size=sp(11), color=P["muted"]))
 
+        self.ticket = OrderTicket(on_review=self.order_request)
+        col.add_widget(self.ticket)
+
         # realistic terminal buttons
         grid = GridLayout(cols=2, spacing=dp(8), size_hint_y=None, row_default_height=dp(50), row_force_default=True)
         grid.bind(minimum_height=grid.setter("height"))
@@ -1306,6 +1322,10 @@ class TDNApp(App):
         title("SECURITY CONTROL")
         self.lbl_security = AutoLabel(text="", font_size=sp(12))
         body.add_widget(self.lbl_security)
+        title("CONNECTORS  (data and broker plug-ins)")
+        self.lbl_connectors = AutoLabel(text=esc(connectors.describe()), font_size=sp(12))
+        body.add_widget(self.lbl_connectors)
+        body.add_widget(AutoLabel(text="A new connector is added in connectors.py. It can never place an order: only the CONFIRM button can.", font_size=sp(11), color=P["muted"]))
         title("THEME (applies instantly)")
         spinner(THEME_NAMES, self.ui["theme"], self._set_theme)
         anim_btn = HudButton(text="ANIMATIONS: %s" % ("ON" if self.ui["anim"] else "OFF"), accent=P["a2"], height=44)
@@ -1924,6 +1944,7 @@ class TDNApp(App):
 
         def refresh():
             """Called every time CONFIG opens: shows what is really on disk."""
+            self.lbl_connectors.text = esc(connectors.describe())
             lbl_ai.text = key_text()
             lbl_el.text = el_text()
             refreshing[0] = True
@@ -2677,6 +2698,9 @@ class TDNApp(App):
         elif intent == "WATCHLIST":
             self.goto("scan")
             self.scan_watchlist(True)
+        elif intent == "BESTCHART":
+            self.goto("scan")
+            self.tell_best_chart()
         elif intent == "MENTOR":
             self.mentor_speak()
         elif intent == "DRAW":
@@ -3564,6 +3588,7 @@ class TDNApp(App):
         self.scan_rows, self.scan_candles, self.scan_time = rows, candles, time.time()
         self.scan_label = label
         self._render_scan()
+        self._render_board()
         n = len(rows)
         if bad and not n:
             self.report_error("SCANNER", "Scan failed: no stock could be read from %s. %s" % (
@@ -3648,6 +3673,98 @@ class TDNApp(App):
             self.voice.say("%s. %s" % (spoken_biodata(sym, cs), "Do not trade, it is choppy." if row["quality"] == CHOP
                                         else "Market is good." if row["quality"] == GOOD else "Wait for a cleaner setup."), True)
 
+    # ------------------------------------------------------------------ #
+    # market cards, best chart, my markets
+    # ------------------------------------------------------------------ #
+    def _reports(self):
+        return [card_report(s, self.scan_rows.get(s), self.scan_candles.get(s)) for s in self.watchlist]
+
+    def _render_board(self):
+        if not hasattr(self, "board_grid"):
+            return
+        try:
+            reps = self._reports()
+            self.board_grid.set_cards([(r["symbol"], r, self.scan_candles.get(r["symbol"])) for r in reps])
+            strong, rest = rank_lists(reps)
+            self.rank_strong.set_rows(strong)
+            self.rank_weak.set_rows(rest)
+            self.lbl_best.text = esc(best_text(reps))
+        except Exception as exc:
+            self.report_exception("SCANNER", exc)
+
+    def open_market_card(self, sym):
+        rep = card_report(sym, self.scan_rows.get(sym), self.scan_candles.get(sym))
+        self.board_grid.mark(sym)
+        open_market_popup(rep, self.scan_candles.get(sym), on_hud=self._card_to_hud, on_trade=self._card_to_ticket)
+
+    def _card_to_hud(self, sym):
+        self.set_symbol(sym)
+        self.goto("hud")
+
+    def _card_to_ticket(self, sym):
+        self.set_symbol(sym)
+        self.goto("hud")
+        self.status("%s is on the HUD. Press SCAN NOW, then use the ORDER TICKET. CONFIRM is still needed." % sym)
+
+    def tell_best_chart(self, speak=True):
+        text = best_text(self._reports())
+        if hasattr(self, "lbl_best"):
+            self.lbl_best.text = esc(text)
+        self.status(text[:140])
+        if speak:
+            self.voice.say(text, True)
+        if not self.scan_rows and not self.busy["scan"]:
+            self.scan_watchlist(False)
+
+    def add_user_market(self, text):
+        if self.market == "FX":
+            _new, msg = add_market([], text, "FX", self.watchlist, FX_WATCHLIST)
+        else:
+            new, msg = add_market(self.ui["custom"]["NSE"], text, "NSE", WATCHLIST)
+            self.ui["custom"]["NSE"] = new
+            self._save_ui()
+            self.add_box.set_items(new)
+        self.add_box.message(msg)
+        self.status(msg)
+        self._render_board()
+
+    def remove_user_market(self, sym):
+        self.ui["custom"]["NSE"] = remove_market(self.ui["custom"]["NSE"], sym)
+        self._save_ui()
+        self.scan_rows.pop(sym, None)
+        self.scan_candles.pop(sym, None)
+        self.add_box.set_items(self.ui["custom"]["NSE"])
+        self.add_box.message("%s removed." % sym)
+        if self.market == "NSE" and self.symbol == sym:
+            self.set_symbol(WATCHLIST[0])
+        self._render_board()
+
+    def _refresh_ticket(self):
+        t = getattr(self, "ticket", None)
+        if t is None:
+            return
+        live = self.mode == "LIVE"
+        route = "Route: %s  |  %s book" % (self.live_broker.name if live else self.paper_broker.name,
+                                           "LIVE" if live else "PAPER")
+        names = connectors.names()
+        conn = route + ("\nConnectors: " + ", ".join(names) if names else "")
+        d = self.decision
+        if d is None or not self.price:
+            return t.set_state("%s  |  NO LIVE DATA" % self.symbol,
+                               "Press SCAN NOW. The ticket fills from the live signal.", conn, False)
+        try:
+            vpu, notional = self.broker.unit_economics(d.symbol, self.price)
+            qty = self.risk.position_size(self.equity() * t.risk, self.price, d.sl, self.cash(),
+                                          self.broker.max_units, vpu, notional)
+        except Exception:
+            qty = 0
+        unit_word = "units" if self.market == "FX" else "shares"
+        risk_amount = qty * abs(self.price - d.sl) * (vpu if qty else 1.0) if qty else 0.0
+        head = "[b]%s[/b]  |  signal %s  |  price %s" % (esc(d.symbol), d.direction, px(self.price))
+        nums = "Stop-loss %s   Target %s\nSize about %d %s   Money at risk %s (%g%%)" % (
+            px(d.sl), px(d.tp), qty, unit_word, inr(risk_amount), t.risk)
+        t.set_state(head, nums, conn, qty >= 1)
+
     def scan_pick_symbol(self, sym):
         row = self.scan_rows.get(sym)
         if row is None:
@@ -3714,6 +3831,25 @@ class TDNApp(App):
         row.add_widget(self.btn_view_red)
         top.add_widget(row)
         col.add_widget(top)
+        bhead = HudFrame(accent=P["a2"])
+        bhead.add_widget(heading("MARKET CARDS  |  ONE CARD = ONE MARKET", P["a2"]))
+        self.lbl_best = AutoLabel(text="Tap SCAN WATCHLIST, then ask which chart is best.", font_size=sp(13))
+        bhead.add_widget(self.lbl_best)
+        ask = HudButton(text="WHICH CHART IS BEST?", accent=P["up"], filled=True, height=48)
+        ask.bind(on_release=lambda inst: self.tell_best_chart())
+        bhead.add_widget(ask)
+        col.add_widget(bhead)
+        self.board_grid = MarketGrid(on_open=self.open_market_card)
+        col.add_widget(self.board_grid)
+        self.rank_strong = RankList("STRONG MOMENTUM  |  BEST CHARTS", P["up"],
+                                    "No strong chart yet. Tap SCAN WATCHLIST.", on_tap=self.open_market_card)
+        self.rank_weak = RankList("WEAK / HIGH RISK  |  AVOID", P["danger"],
+                                  "Nothing to list yet. Tap SCAN WATCHLIST.", on_tap=self.open_market_card)
+        col.add_widget(self.rank_strong)
+        col.add_widget(self.rank_weak)
+        self.add_box = AddMarketBox(on_add=self.add_user_market, on_remove=self.remove_user_market)
+        self.add_box.set_items(self.ui["custom"]["NSE"])
+        col.add_widget(self.add_box)
         adv = HudFrame(accent=P["a1"], scan=True)
         adv.add_widget(heading("ADVANCED: MULTI-CHART SCAN + BULLISH / BEARISH PATTERNS"))
         adv.add_widget(AutoLabel(text="Reads the symbol on the HUD from real candles: 1m, 3m, 5m, 15m, 1h and the day, "
@@ -3752,6 +3888,7 @@ class TDNApp(App):
         mn.add_widget(AutoLabel(text="\n".join(esc(x) for x in RULES), font_size=sp(12)))
         col.add_widget(mn)
         self.set_scan_view(self.scan_view)
+        self._render_board()
         return sv
 
     def _ms_show(self, res):

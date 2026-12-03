@@ -488,7 +488,8 @@ class IntegrityGuard:
 
     MODULES = ("main", "voice_engine", "voice_mic", "broker", "ui_hud", "agents", "mentor", "reply_agent",
                "risk_manager", "forex", "voice_forex", "market_flow", "agent_brain", "custom_voice",
-               "agent_memory", "budget", "multi_scan", "patterns", "agent_roster", "agent_talk")
+               "agent_memory", "budget", "multi_scan", "patterns", "agent_roster", "agent_talk", "market_board",
+               "ui_cards", "connectors")
     _KEY_LOOK = re.compile(r"sk-[A-Za-z0-9]{20,}|sk_[A-Za-z0-9]{20,}")
 
     def __init__(self, data_dir: str, app_dir: str, version: str):

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""ui_hud.py - widgets and theme of Tactical Neural Matrix, drawn to the LIGHT TERMINAL design (light grey-white terminal,
+"""ui_hud.py - widgets and theme of Tactical Neural Matrix, drawn to the NAVY TERMINAL design (dark navy / black,
 soft gradients, thin blue-grey borders, rounded cards, green / red / amber / blue badges).
 
 Everything is drawn with Kivy canvas instructions (no image files):
@@ -136,12 +136,12 @@ def draw_icon(name, cx, cy, size, color):
 # Theme engine
 # --------------------------------------------------------------------------- #
 THEMES = {
-    "LIGHT TERMINAL": {"bg": "#f3f6fb", "panel": "#ffffff", "a1": "#1565c0", "a2": "#0089b3", "up": "#00a152",
-                       "down": "#d32f2f", "text": "#0f1b2d", "muted": "#5b6b80", "danger": "#d32f2f", "ok": "#00a152",
-                       "surface2": "#e8eef7", "line": "#c5d1e0", "amber": "#e08a00", "blue": "#1565c0",
-                       "cyan": "#0089b3", "purple": "#7b4dd6"},
+    "NAVY TERMINAL": {"bg": "#060d1a", "panel": "#0b1421", "a1": "#1e8fff", "a2": "#00e5ff", "up": "#00e676",
+                      "down": "#ff5252", "text": "#e7f0fb", "muted": "#8fa4bb", "danger": "#ff5252", "ok": "#00e676",
+                      "surface2": "#101e30", "line": "#243950", "amber": "#ffb300", "blue": "#1e8fff",
+                      "cyan": "#00e5ff", "purple": "#a879ff"},
 }
-DEFAULT_THEME = "LIGHT TERMINAL"
+DEFAULT_THEME = "NAVY TERMINAL"
 THEME_NAMES = list(THEMES.keys())
 P = {}
 
@@ -378,7 +378,7 @@ class Heading(AutoLabel):
 
     def __init__(self, text="", **kw):
         kw.setdefault("font_size", sp(12))
-        kw.setdefault("color", rgba_of("#1a2a40"))
+        kw.setdefault("color", rgba_of("#dce9f8"))
         super().__init__(text=text, **kw)
         self.bind(pos=self._rule, size=self._rule)
 
@@ -388,7 +388,7 @@ class Heading(AutoLabel):
     def _rule(self, *_):
         self.canvas.after.clear()
         with self.canvas.after:
-            Color(*rgba_of("#b8c7d8"))
+            Color(*rgba_of("#263b52"))
             Line(points=[self.x, self.y + dp(5), self.right, self.y + dp(5)], width=1)
 
 
@@ -398,7 +398,7 @@ def heading(text, accent=None):
 
 class HudFrame(BoxLayout):
     """Card: vertical gradient, thin blue-grey border, rounded corners. Its height follows its content unless
-    fixed=True. accent and scan are accepted for older callers; the LIGHT TERMINAL design has no accent edge."""
+    fixed=True. accent and scan are accepted for older callers; the NAVY TERMINAL design has no accent edge."""
 
     def __init__(self, accent=None, scan=False, fixed=False, **kw):
         kw.setdefault("orientation", "vertical")
@@ -420,7 +420,7 @@ class HudFrame(BoxLayout):
         with self.canvas.before:
             Color(1, 1, 1, 1)
             RoundedRectangle(pos=(x, y), size=(w, h), radius=[dp(7)],
-                             texture=vgrad(rgba_of("#dde6f1"), rgba_of("#e5ecf5")))
+                             texture=vgrad(rgba_of("#0d1928"), rgba_of("#09121e")))
             c = self.accent if self.accent is not None else P["a1"]
             Color(c[0], c[1], c[2], 0.10)                                   # wide soft glow
             Line(rounded_rectangle=(x - dp(2), y - dp(2), w + dp(4), h + dp(4), dp(10)), width=dp(4))
@@ -485,7 +485,7 @@ class HudButton(Button):
         if kind == "primary" or kind == "solid":
             self.color = (1, 1, 1, 1)
         elif kind == "danger":
-            self.color = rgba_of("#42070e")
+            self.color = rgba_of("#ffdce0")
         else:
             a = tuple(self.accent)[:3]
             neutral = a in (tuple(P["a1"])[:3], tuple(P["a2"])[:3])
@@ -500,7 +500,7 @@ class HudButton(Button):
         with self.canvas.before:
             Color(1, 1, 1, 1)
             if kind == "primary":
-                top, bot, edge = ("#5da9db", "#8abde5", "#1976d2") if not down else ("#8abde5", "#a1cceb", "#1976d2")
+                top, bot, edge = ("#167dc1", "#10558b", "#3b9ee2") if not down else ("#10558b", "#0c4670", "#3b9ee2")
                 RoundedRectangle(pos=(x, y), size=(w, h), radius=[r], texture=vgrad(rgba_of(top), rgba_of(bot)))
                 Color(*rgba_of(edge))
             elif kind == "solid":
@@ -509,13 +509,13 @@ class HudButton(Button):
                 RoundedRectangle(pos=(x, y), size=(w, h), radius=[r], texture=vgrad(top, bot))
                 Color(*_mix(a, (1, 1, 1), 0.12), 1)
             elif kind == "danger":
-                Color(*rgba_of("#dbb9bf" if not down else "#d0a3ab"))
+                Color(*rgba_of("#51232c" if not down else "#6a2d38"))
                 RoundedRectangle(pos=(x, y), size=(w, h), radius=[r])
-                Color(*rgba_of("#bc8b94"))
+                Color(*rgba_of("#85424e"))
             else:
-                Color(*rgba_of("#d5e0ed" if not down else "#b7cee4"))
+                Color(*rgba_of("#101f31" if not down else "#173654"))
                 RoundedRectangle(pos=(x, y), size=(w, h), radius=[r])
-                Color(*rgba_of("#a0b2c7"))
+                Color(*rgba_of("#38516d"))
             Line(rounded_rectangle=(x, y, w, h, r), width=1)
 
 
@@ -601,7 +601,7 @@ class NavButton(HudButton):
         self.canvas.before.clear()
         x, y, w, h = self.x, self.y, self.width, self.height
         on = bool(getattr(self, "active", False))
-        tint = rgba_of("#00a152") if on else rgba_of("#6b7b90")
+        tint = rgba_of("#00e676") if on else rgba_of("#94a6bc")
         with self.canvas.before:
             if on:
                 Color(0.0, 0.9, 0.46, 0.14)
@@ -611,7 +611,7 @@ class NavButton(HudButton):
                 Color(0.0, 0.9, 0.46, 1)
                 Line(rounded_rectangle=(x, y, w, h, dp(7)), width=1.4)
             elif self.state == "down":
-                Color(*rgba_of("#d8e4f1"))
+                Color(*rgba_of("#0c1d2e"))
                 RoundedRectangle(pos=(x, y), size=(w, h), radius=[dp(7)])
             key = ICON_OF.get(str(self.text).split(" ")[0].upper(), "")
             draw_icon(key, x + w / 2.0, y + h * 0.64, min(h, w) * 0.17, tint)
@@ -660,9 +660,9 @@ class HudNav(BoxLayout):
     def _bar(self, *_):
         self.canvas.before.clear()
         with self.canvas.before:
-            Color(*rgba_of("#ebf1f8", 0.96))
+            Color(*rgba_of("#060d17", 0.96))
             Rectangle(pos=self.pos, size=self.size)
-            Color(*rgba_of("#afc1d5"))
+            Color(*rgba_of("#29415c"))
             Line(points=[self.x, self.top, self.right, self.top], width=1)
 
     def select(self, current):
@@ -673,8 +673,8 @@ class HudNav(BoxLayout):
 # --------------------------------------------------------------------------- #
 # Badges, tickers, metric tiles, dialogs
 # --------------------------------------------------------------------------- #
-BADGE_TONES = {"green": ("#00a152", "#a8d5c4"), "red": ("#d32f2f", "#c09ca4"), "amber": ("#e08a00", "#c9bca2"),
-               "blue": ("#1976d2", "#90acc7"), "muted": ("#5b6b80", "#b9c9da")}
+BADGE_TONES = {"green": ("#00e676", "#28654f"), "red": ("#ff5252", "#70404a"), "amber": ("#ffb300", "#6a5835"),
+               "blue": ("#39a7ff", "#365c80"), "muted": ("#8fa4bb", "#243950")}
 
 
 class Badge(Label):
@@ -706,7 +706,7 @@ class Badge(Label):
         self.canvas.before.clear()
         text_col, edge = BADGE_TONES[self.tone]
         with self.canvas.before:
-            Color(*rgba_of("#e4eaf4"))
+            Color(*rgba_of("#0a1320"))
             RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(4)])
             Color(*rgba_of(edge))
             Line(rounded_rectangle=(self.x, self.y, self.width, self.height, dp(4)), width=1)
@@ -741,10 +741,10 @@ class Spark(Widget):
         kw.setdefault("height", dp(18))
         super().__init__(**kw)
         self.values = []
-        self.color = "#1976d2"
+        self.color = "#39a7ff"
         self.bind(pos=self._draw, size=self._draw)
 
-    def set(self, values, color="#1976d2"):
+    def set(self, values, color="#39a7ff"):
         vals = []
         for v in values or []:
             try:
@@ -780,10 +780,10 @@ class Meter(Widget):
         kw.setdefault("height", dp(8))
         super().__init__(**kw)
         self.value = 0.0
-        self.color = "#1976d2"
+        self.color = "#39a7ff"
         self.bind(pos=self._draw, size=self._draw)
 
-    def set(self, value, color="#1976d2"):
+    def set(self, value, color="#39a7ff"):
         try:
             self.value = max(0.0, min(100.0, float(value)))
         except (TypeError, ValueError):
@@ -797,7 +797,7 @@ class Meter(Widget):
             return
         r = self.height / 2.0
         with self.canvas:
-            Color(*rgba_of("#c4d1e2"))
+            Color(*rgba_of("#1b2d44"))
             RoundedRectangle(pos=self.pos, size=self.size, radius=[r])
             if self.value > 0:
                 Color(*rgba_of(self.color))
@@ -827,7 +827,7 @@ class TickerCard(HudFrame):
         self.lbl_price.text = "[b][color=%s]%s[/color][/b]" % (P["hx_text"] if tone in ("up", "down", "muted") else col,
                                                               esc(price_text))
         self.lbl_chg.text = "[color=%s]%s[/color]" % (col, esc(change_text if change_text else badge))
-        self.spark.set(spark if tone in ("up", "down") else [], "#00a37a" if tone == "up" else "#d32f2f")
+        self.spark.set(spark if tone in ("up", "down") else [], "#00d68f" if tone == "up" else "#ff5368")
 
 
 class MetricTile(HudFrame):
@@ -844,8 +844,8 @@ class MetricTile(HudFrame):
 
 def notice(text, tone="amber"):
     """The small coloured note box (HTML .notice): amber by default, red or green for states."""
-    col = {"amber": ("#8a5a00", "#eee8e0", "#d3c3a7"), "red": ("#640b16", "#eadadd", "#c09ca4"),
-           "green": ("#267457", "#dbefe9", "#a8d5c4")}.get(tone, ("#8a5a00", "#eee8e0", "#d3c3a7"))
+    col = {"amber": ("#f0ce8c", "#241d11", "#66502a"), "red": ("#ffb3bc", "#2a1519", "#70404a"),
+           "green": ("#9be8cc", "#0f2a22", "#28654f")}.get(tone, ("#f0ce8c", "#241d11", "#66502a"))
     box = BoxLayout(orientation="vertical", size_hint_y=None, padding=dp(9))
     lab = AutoLabel(text=esc(text), font_size=sp(11), color=rgba_of(col[0]))
     box.add_widget(lab)
@@ -866,9 +866,9 @@ def notice(text, tone="amber"):
 def hud_popup(**kw):
     """A Popup with the dialog look: dark navy card, thin border rule, title in small capitals."""
     kw.setdefault("background", "")
-    kw.setdefault("background_color", rgba_of("#dae4f0"))
-    kw.setdefault("separator_color", rgba_of("#8196ab"))
-    kw.setdefault("title_color", rgba_of("#0f1b2d"))
+    kw.setdefault("background_color", rgba_of("#0d1a2b"))
+    kw.setdefault("separator_color", rgba_of("#55728f"))
+    kw.setdefault("title_color", rgba_of("#e7f0fb"))
     kw.setdefault("overlay_color", (0, 0, 0, 0.6))
     if "title" in kw:
         kw["title"] = str(kw["title"]).upper()
@@ -936,8 +936,8 @@ class MicButton(Widget):
                 Color(main[0], main[1], main[2], alpha)
                 Line(circle=(cx, cy, r * k), width=dp(3.5))
             Color(1, 1, 1, 1)
-            Ellipse(pos=(cx - r, cy - r), size=(2 * r, 2 * r), texture=vgrad(rgba_of("#c7d8e9"), rgba_of("#dfe7f3")))
-            Color(*rgba_of("#1f78b0"))
+            Ellipse(pos=(cx - r, cy - r), size=(2 * r, 2 * r), texture=vgrad(rgba_of("#132a42"), rgba_of("#0a1626")))
+            Color(*rgba_of("#2f80b7"))
             Line(circle=(cx, cy, r), width=dp(1.4))
             if st == "idle":
                 pulse = 0.5 + 0.5 * math.sin(phase * 2.4)
@@ -996,8 +996,8 @@ class HudChart(Widget):
         return lo - span * 0.06, hi + span * 0.06
 
     def _draw_chip(self, text, live):
-        tcol, edge = ("#00a37a", "#a8d5c4") if live else ("#8a5a00", "#d2c2a3")
-        bg = "#dbefe9" if live else "#efede6"
+        tcol, edge = ("#00d68f", "#28654f") if live else ("#ffce70", "#6a552b")
+        bg = "#0f2a22" if live else "#1d1a10"
         try:
             lab = CoreLabel(text=text, font_size=sp(9.5), bold=True)
             lab.refresh()
@@ -1020,8 +1020,8 @@ class HudChart(Widget):
         with self.canvas:
             Color(1, 1, 1, 1)
             RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(5)],
-                             texture=vgrad(rgba_of("#e3ecf6"), rgba_of("#e8eef6")))
-            Color(*rgba_of("#bacadb"))
+                             texture=vgrad(rgba_of("#071321"), rgba_of("#08101b")))
+            Color(*rgba_of("#23384f"))
             gy = self.y + dp(24)
             while gy < self.top:
                 Line(points=[self.x, gy, self.right, gy], width=1)
@@ -1044,7 +1044,7 @@ class HudChart(Widget):
                 bw = max(1.0, step * 0.62)
                 for i, c in enumerate(data):
                     cx = self.x + pad + step * (i + 0.5)
-                    Color(*(rgba_of("#0f9d6b") if c.c >= c.o else rgba_of("#d9485a")))
+                    Color(*(rgba_of("#28c58b") if c.c >= c.o else rgba_of("#ef6675")))
                     Line(points=[cx, ypx(c.l), cx, ypx(c.h)], width=1)
                     y1, y2 = ypx(min(c.o, c.c)), ypx(max(c.o, c.c))
                     Rectangle(pos=(cx - bw / 2.0, y1), size=(bw, max(1.0, y2 - y1)))
@@ -1055,11 +1055,11 @@ class HudChart(Widget):
                              dash_offset=dp(4))
                 last = data[-1]
                 self._geo = (self.x + pad + step * (len(data) - 0.5), ypx(last.c))
-                Color(*rgba_of("#0f1b2d", 0.9))
+                Color(*rgba_of("#e7f0fb", 0.9))
                 Ellipse(pos=(self._geo[0] - dp(2.5), self._geo[1] - dp(2.5)), size=(dp(5), dp(5)))
             live = len(data) >= 2
             self._draw_chip(self.chip or ("LIVE" if live else "NO LIVE DATA"), live and self.chip.upper() != "NO LIVE DATA")
-            Color(*rgba_of("#adc0d4"))
+            Color(*rgba_of("#29425e"))
             Line(rounded_rectangle=(self.x, self.y, self.width, self.height, dp(5)), width=1)
 
     def on_phase(self, phase):
@@ -1097,15 +1097,15 @@ class AgentTile(ButtonBehavior, BoxLayout):
         x, y, w, h = self.x, self.y, self.width, self.height
         e = self.edge
         with self.canvas.before:
-            Color(*rgba_of("#cddceb" if (self.state == "down" or self.selected) else "#e3ebf5"))
+            Color(*rgba_of("#11263b" if (self.state == "down" or self.selected) else "#091421"))
             Rectangle(pos=(x, y), size=(w, h))
-            Color(*rgba_of("#bfcdde"))
+            Color(*rgba_of("#20334a"))
             Line(points=[x, y, x + w, y], width=1)
             Color(e[0], e[1], e[2], 1)
             d = dp(8)
             Ellipse(pos=(x + dp(10), y + h / 2.0 - d / 2.0), size=(d, d))
             if self.selected:
-                Color(*rgba_of("#1f78b0"))
+                Color(*rgba_of("#2f80b7"))
                 Line(points=[x, y, x, y + h], width=dp(2))
 
 
@@ -1156,7 +1156,7 @@ class AgentBox(ButtonBehavior, BoxLayout):
         with self.canvas.before:
             Color(1, 1, 1, 1)
             RoundedRectangle(pos=(x, y), size=(w, h), radius=[dp(8)],
-                             texture=vgrad(rgba_of("#cddbeb" if on else "#dae5f1"), rgba_of("#e6edf6")))
+                             texture=vgrad(rgba_of("#12243a" if on else "#0c1a2b"), rgba_of("#08111d")))
             Color(e[0], e[1], e[2], 0.20 if not on else 0.38)
             Line(rounded_rectangle=(x - dp(1), y - dp(1), w + dp(2), h + dp(2), dp(9)), width=dp(2.2))
             Color(e[0], e[1], e[2], 0.85)
@@ -1167,7 +1167,7 @@ class AgentBox(ButtonBehavior, BoxLayout):
 class IconButton(ButtonBehavior, Widget):
     """A tappable vector icon (for example the back arrow)."""
 
-    def __init__(self, icon, tone="#0089b3", **kw):
+    def __init__(self, icon, tone="#00e5ff", **kw):
         kw.setdefault("size_hint", (None, None))
         kw.setdefault("size", (dp(40), dp(40)))
         super().__init__(**kw)
@@ -1214,7 +1214,7 @@ class TitleBar(HudFrame):
 
     def _dot(self, *_):
         self.dot.canvas.clear()
-        col = rgba_of("#00a152") if self.live else rgba_of("#e08a00")
+        col = rgba_of("#00e676") if self.live else rgba_of("#ffb300")
         with self.dot.canvas:
             Color(col[0], col[1], col[2], 0.25)
             Ellipse(pos=(self.dot.x - dp(3), self.dot.y - dp(3)), size=(self.dot.width + dp(6), self.dot.height + dp(6)))
@@ -1263,14 +1263,14 @@ class Splash(BoxLayout):
     def _draw(self, *_):
         self.canvas.before.clear()
         with self.canvas.before:
-            Color(*rgba_of("#f0f3fb"))
+            Color(*rgba_of("#030812"))
             Rectangle(pos=self.pos, size=self.size)
         self.bar.canvas.clear()
         bx, by, bw, bh = self.bar.x, self.bar.y, self.bar.width, self.bar.height
         with self.bar.canvas:
-            Color(*rgba_of("#cedeec"))
+            Color(*rgba_of("#10263a"))
             RoundedRectangle(pos=(bx, by), size=(bw, bh), radius=[bh / 2.0])
-            Color(*rgba_of("#0089b3"))
+            Color(*rgba_of("#00e5ff"))
             RoundedRectangle(pos=(bx, by), size=(max(bh, bw * self._frac()), bh), radius=[bh / 2.0])
 
     def _step(self, dt):

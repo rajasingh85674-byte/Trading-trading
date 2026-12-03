@@ -50,6 +50,8 @@ _INTENTS = [
     ("MUTE", ["mute", "be quiet", "silence", "chup"]),
     ("UNMUTE", ["unmute", "speak again", "voice on"]),
     ("HELP", ["help", "commands", "what can you do"]),
+    ("BESTCHART", ["best chart", "which chart", "sabse best", "best market", "strong chart", "konsa chart",
+                   "kaun sa chart", "best momentum"]),
     ("WATCHLIST", ["scan all", "scan watchlist", "scan the watchlist", "scanner", "top stocks", "gainers", "losers",
                    "green and red"]),
     ("MENTOR", ["teach me", "mentor", "trading rules", "lesson", "rules"]),
@@ -126,7 +128,7 @@ def is_command(text, agent_names=None):
     if intent == "UNKNOWN":
         return False
     words = _clean(text).lower().split()
-    if intent in ("AGENT", "DRAW", "MENTOR"):
+    if intent in ("AGENT", "DRAW", "MENTOR", "BESTCHART"):
         return True
     limit = 9 if intent in ("TRADE", "UNLOCK", "LOCK", "PAPER", "WATCHLIST", "DRAW") else 6
     if not words or len(words) > limit:
