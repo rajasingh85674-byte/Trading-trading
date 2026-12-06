@@ -112,6 +112,7 @@ try:
                         split_green_red, spoken_biodata, tracker, trade_guidance)
     from reply_agent import LANGUAGES, MODES, TONES, ReplyAgent
     import connectors
+    from view_server import ViewServer
     from market_board import add_market, best_text, card_report, clean_custom, rank_lists, remove_market
     from ui_cards import AddMarketBox, MarketGrid, OrderTicket, RankList, open_market_popup
 except Exception:
@@ -337,6 +338,9 @@ class TDNApp(App):
         self.voice_trade = None                  # a spoken trade request waiting for the fresh scan
         self.fxgate = FxVoiceGate()              # time guards for spoken forex trade requests
         self.scan_rows = {}                      # symbol -> momentum row from the watchlist scanner
+        self.view = ViewServer()                 # live view feed: SCAN cards, HUD ticket and DEPTH read from it
+        self._board_event = None
+        self.view.subscribe("scan", lambda channel, key: Clock.schedule_once(lambda dt: self._board_soon(), 0))
         self.scan_time = 0.0
         self.scan_candles = {}
         self.scan_first_error = ""
@@ -618,6 +622,7 @@ class TDNApp(App):
         self.title_bars = []
         connectors.register_data(connectors.StaticConnector(
             "YAHOO FEED", "data", lambda: "FREE delayed candles, paper pricing only"))
+        connectors.register_data(connectors.StaticConnector("VIEW SERVER", "view", self.view.state_line))
         connectors.register_broker(connectors.StaticConnector(
             "LIVE BROKER", "broker", lambda: "%s: %s" % (self.live_broker.name, "SESSION OK" if self.live_broker.has_session()
                                                           else "NO SESSION")))
@@ -1326,6 +1331,18 @@ class TDNApp(App):
         self.lbl_connectors = AutoLabel(text=esc(connectors.describe()), font_size=sp(12))
         body.add_widget(self.lbl_connectors)
         body.add_widget(AutoLabel(text="A new connector is added in connectors.py. It can never place an order: only the CONFIRM button can.", font_size=sp(11), color=P["muted"]))
+        title("VIEW SERVER  (live feed for SCAN, HUD and DEPTH)")
+        self.lbl_view = AutoLabel(text=esc(self.view.summary()), font_size=sp(12))
+        body.add_widget(self.lbl_view)
+        vrow = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(48), spacing=dp(8))
+        vb_open = HudButton(text="OPEN VIEW", accent=P["up"], height=48)
+        vb_close = HudButton(text="CLOSE VIEW", accent=P["danger"], height=48)
+        vb_open.bind(on_release=lambda inst: (self.view.open(), self._render_board(), self.status("View server open.")))
+        vb_close.bind(on_release=lambda inst: (self.view.close(), self._render_board(),
+                                               self.status("View server closed. Every screen shows NO LIVE DATA.")))
+        vrow.add_widget(vb_open)
+        vrow.add_widget(vb_close)
+        body.add_widget(vrow)
         title("THEME (applies instantly)")
         spinner(THEME_NAMES, self.ui["theme"], self._set_theme)
         anim_btn = HudButton(text="ANIMATIONS: %s" % ("ON" if self.ui["anim"] else "OFF"), accent=P["a2"], height=44)
@@ -1945,6 +1962,7 @@ class TDNApp(App):
         def refresh():
             """Called every time CONFIG opens: shows what is really on disk."""
             self.lbl_connectors.text = esc(connectors.describe())
+            self.lbl_view.text = esc(self.view.summary())
             lbl_ai.text = key_text()
             lbl_el.text = el_text()
             refreshing[0] = True
@@ -2172,6 +2190,8 @@ class TDNApp(App):
                 self.alert("The analysis took too long. Trade request cancelled. Nothing was ordered.", True, True)
             if candles:
                 self.candles, self.price, self.source, self.note = candles, price, source, note
+                if not self._data_problem():
+                    self.view.publish("hud", self.symbol, {"price": price, "source": source, "t": candles[-1].t})
                 if now - self.last_eval >= 3.0 and not self.busy["eval"]:
                     self.busy["eval"] = True
                     self.last_eval = now
@@ -2459,6 +2479,15 @@ class TDNApp(App):
 
     def _refresh_depth(self, ti, st, pos):
         depth = ti.get("depth")
+        if depth and depth.get("bids") and depth.get("asks") and self.source in LIVE_SOURCES:
+            self.view.publish("depth", self.symbol, {"depth": depth, "ltp": ti.get("ltp", self.price),
+                                                     "mode": ti.get("mode"), "age": ti.get("age")})
+        ent = self.view.get("depth", self.symbol)
+        if ent:
+            depth = ent["depth"]
+            ti = dict(ti, ltp=ent["ltp"], mode=ent["mode"], age=ent["age"])
+        else:
+            depth = None
         if depth and depth.get("bids") and depth.get("asks"):
             lines = ["[b]%s[/b]  last %s  |  %s  |  age %s" % (
                 esc(self.symbol), px(ti.get("ltp", self.price)), ti.get("mode"),
@@ -2480,7 +2509,7 @@ class TDNApp(App):
             self.lbl_depth.text = "\n".join(lines)
         else:
             self.lbl_depth.text = ("Forex has no market depth. Live bid and ask are used for prices only." if self.market == "FX"
-                                   else "No market depth yet. Mode %s. %s" % (ti.get("mode", "OFF"), esc(ti.get("note", "")) or
+                                   else "NO LIVE DATA. No market depth yet. Mode %s. %s" % (ti.get("mode", "OFF"), esc(ti.get("note", "")) or
                                                                               "Connect a broker in CONFIG."))
         ptxt = []
         for p in pos:
@@ -3587,8 +3616,10 @@ class TDNApp(App):
     def _scan_done(self, rows, candles, bad, label, speak):
         self.scan_rows, self.scan_candles, self.scan_time = rows, candles, time.time()
         self.scan_label = label
+        for sym, row in rows.items():
+            self.view.publish("scan", sym, {"row": row, "candles": candles.get(sym)})
         self._render_scan()
-        self._render_board()
+        self._board_soon()
         n = len(rows)
         if bad and not n:
             self.report_error("SCANNER", "Scan failed: no stock could be read from %s. %s" % (
@@ -3677,14 +3708,25 @@ class TDNApp(App):
     # market cards, best chart, my markets
     # ------------------------------------------------------------------ #
     def _reports(self):
-        return [card_report(s, self.scan_rows.get(s), self.scan_candles.get(s)) for s in self.watchlist]
+        out = []
+        for s in self.watchlist:
+            ent = self.view.get("scan", s)                       # None = closed, missing or too old = NO LIVE DATA
+            out.append(card_report(s, ent["row"] if ent else None, ent["candles"] if ent else None))
+        return out
+
+    def _board_soon(self):
+        """One redraw of the cards shortly after the newest data (several updates give one redraw)."""
+        if self._board_event is not None:
+            self._board_event.cancel()
+        self._board_event = Clock.schedule_once(lambda dt: self._render_board(), 0.25)
 
     def _render_board(self):
         if not hasattr(self, "board_grid"):
             return
         try:
             reps = self._reports()
-            self.board_grid.set_cards([(r["symbol"], r, self.scan_candles.get(r["symbol"])) for r in reps])
+            self.board_grid.set_cards([(r["symbol"], r, (self.view.get("scan", r["symbol"]) or {}).get("candles"))
+                                       for r in reps])
             strong, rest = rank_lists(reps)
             self.rank_strong.set_rows(strong)
             self.rank_weak.set_rows(rest)
@@ -3693,9 +3735,11 @@ class TDNApp(App):
             self.report_exception("SCANNER", exc)
 
     def open_market_card(self, sym):
-        rep = card_report(sym, self.scan_rows.get(sym), self.scan_candles.get(sym))
+        ent = self.view.get("scan", sym)
+        rep = card_report(sym, ent["row"] if ent else None, ent["candles"] if ent else None)
         self.board_grid.mark(sym)
-        open_market_popup(rep, self.scan_candles.get(sym), on_hud=self._card_to_hud, on_trade=self._card_to_ticket)
+        open_market_popup(rep, ent["candles"] if ent else None, on_hud=self._card_to_hud,
+                          on_trade=self._card_to_ticket)
 
     def _card_to_hud(self, sym):
         self.set_symbol(sym)
@@ -3713,7 +3757,7 @@ class TDNApp(App):
         self.status(text[:140])
         if speak:
             self.voice.say(text, True)
-        if not self.scan_rows and not self.busy["scan"]:
+        if not any(r["live"] for r in self._reports()) and not self.busy["scan"] and self.view.is_open():
             self.scan_watchlist(False)
 
     def add_user_market(self, text):
@@ -3733,6 +3777,7 @@ class TDNApp(App):
         self._save_ui()
         self.scan_rows.pop(sym, None)
         self.scan_candles.pop(sym, None)
+        self.view.discard("scan", sym)
         self.add_box.set_items(self.ui["custom"]["NSE"])
         self.add_box.message("%s removed." % sym)
         if self.market == "NSE" and self.symbol == sym:
@@ -3749,7 +3794,7 @@ class TDNApp(App):
         names = connectors.names()
         conn = route + ("\nConnectors: " + ", ".join(names) if names else "")
         d = self.decision
-        if d is None or not self.price:
+        if d is None or not self.price or self.view.get("hud", self.symbol) is None:
             return t.set_state("%s  |  NO LIVE DATA" % self.symbol,
                                "Press SCAN NOW. The ticket fills from the live signal.", conn, False)
         try:

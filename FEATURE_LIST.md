@@ -116,3 +116,11 @@
   REVIEW ORDER only opens the CONFIRM window. No order without CONFIRM.
 - CONFIG: CONNECTORS card. A connector can never place an order.
 - Dark navy NEON v2 theme is the only theme again (the light test theme was removed).
+
+## VIEW SERVER (view_server.py)
+- One live-view hub for SCAN cards, HUD / order ticket, DEPTH and index tickers. Only real data is published into it.
+- A screen reads from it; closed hub, missing entry or an entry older than its limit (scan 15 min, HUD and depth 45 s,
+  index 20 min) gives None, so the screen shows NO LIVE DATA. Nothing is invented or repeated.
+- Bounded (200 entries per channel, 20 listeners). CONFIG > VIEW SERVER shows the state of every channel and has OPEN VIEW /
+  CLOSE VIEW. A new feed publishes with pump() in view_server.py; it never places an order.
+- 24 modules are listed in build.yml and in the IntegrityGuard.

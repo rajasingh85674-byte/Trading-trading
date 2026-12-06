@@ -37,7 +37,7 @@ jobs:
           # cleaned-up name (letters, digits, dot, dash and underscore only, lower case) and copied to the exact name.
           ALL_FILES="$(find . -path ./.git -prune -o -path ./.buildozer -prune -o -type f -print)"
           MISSING=""
-          for m in main.py ui_hud.py voice_mic.py voice_engine.py agents.py broker.py risk_manager.py mentor.py reply_agent.py forex.py voice_forex.py market_flow.py agent_brain.py custom_voice.py agent_memory.py budget.py multi_scan.py patterns.py agent_roster.py agent_talk.py market_board.py ui_cards.py connectors.py; do
+          for m in main.py ui_hud.py voice_mic.py voice_engine.py agents.py broker.py risk_manager.py mentor.py reply_agent.py forex.py voice_forex.py market_flow.py agent_brain.py custom_voice.py agent_memory.py budget.py multi_scan.py patterns.py agent_roster.py agent_talk.py market_board.py ui_cards.py connectors.py view_server.py; do
             if [ -f "$PROJ/$m" ]; then continue; fi
             FOUND=""
             while IFS= read -r f; do
@@ -57,10 +57,10 @@ jobs:
             echo "::error::These files are missing from the repository:$MISSING . Upload them next to buildozer.spec."
             exit 1
           fi
-          for m in main.py ui_hud.py voice_mic.py voice_engine.py agents.py broker.py risk_manager.py mentor.py reply_agent.py forex.py voice_forex.py market_flow.py agent_brain.py custom_voice.py agent_memory.py budget.py multi_scan.py patterns.py agent_roster.py agent_talk.py market_board.py ui_cards.py connectors.py; do
+          for m in main.py ui_hud.py voice_mic.py voice_engine.py agents.py broker.py risk_manager.py mentor.py reply_agent.py forex.py voice_forex.py market_flow.py agent_brain.py custom_voice.py agent_memory.py budget.py multi_scan.py patterns.py agent_roster.py agent_talk.py market_board.py ui_cards.py connectors.py view_server.py; do
             test -s "$PROJ/$m" || { echo "::error::$m is empty"; exit 1; }
           done
-          echo "All 23 modules found in $PROJ."
+          echo "All 24 modules found in $PROJ."
           grep -q "class AgentBox" "$PROJ/ui_hud.py" && grep -q "class TitleBar" "$PROJ/ui_hud.py" && grep -q "class Splash" "$PROJ/ui_hud.py" && grep -q "NAVY TERMINAL" "$PROJ/ui_hud.py" && grep -q "class MarketCard" "$PROJ/ui_cards.py" && grep -q "class OrderTicket" "$PROJ/ui_cards.py" || { echo "::error::ui_hud.py / ui_cards.py / main.py are an OLD design. Upload the new NEON v2 files."; exit 1; }
           echo "NEON v2 design files found: market cards, order ticket, 25 agent boxes and splash are in this build."
           echo "PROJECT_DIR=$PROJ" >> "$GITHUB_ENV"
@@ -69,7 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
-          MODULES="main.py ui_hud.py voice_mic.py voice_engine.py agents.py broker.py risk_manager.py mentor.py reply_agent.py forex.py voice_forex.py market_flow.py agent_brain.py custom_voice.py agent_memory.py budget.py multi_scan.py patterns.py agent_roster.py agent_talk.py market_board.py ui_cards.py connectors.py"
+          MODULES="main.py ui_hud.py voice_mic.py voice_engine.py agents.py broker.py risk_manager.py mentor.py reply_agent.py forex.py voice_forex.py market_flow.py agent_brain.py custom_voice.py agent_memory.py budget.py multi_scan.py patterns.py agent_roster.py agent_talk.py market_board.py ui_cards.py connectors.py view_server.py"
           # only the app modules are scanned; old leftover files in the repository do not matter
           if grep -nE 'sk-(proj-)?[A-Za-z0-9_-]{20,}' $MODULES buildozer.spec; then
             echo "::error::Something that looks like an API key is in the code. Remove it and revoke that key."
@@ -95,7 +95,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
-          python -m py_compile main.py ui_hud.py voice_mic.py voice_engine.py agents.py broker.py risk_manager.py mentor.py reply_agent.py forex.py voice_forex.py market_flow.py agent_brain.py custom_voice.py agent_memory.py budget.py multi_scan.py patterns.py agent_roster.py agent_talk.py market_board.py ui_cards.py connectors.py
+          python -m py_compile main.py ui_hud.py voice_mic.py voice_engine.py agents.py broker.py risk_manager.py mentor.py reply_agent.py forex.py voice_forex.py market_flow.py agent_brain.py custom_voice.py agent_memory.py budget.py multi_scan.py patterns.py agent_roster.py agent_talk.py market_board.py ui_cards.py connectors.py view_server.py
 
       - name: Install system packages
         run: |
